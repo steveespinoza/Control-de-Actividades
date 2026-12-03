@@ -8,6 +8,12 @@ import { completarTarea, leerTareas, moverTarea, type LecturaTareas } from "../l
 import { MAX_TAREAS_EN_CURSO, type EstadoTarea, type Tarea } from "../lib/tareas";
 
 const consultaEscritorio = "(min-width: 48rem) and (any-pointer: fine)";
+const MIN_LETRAS_BUSQUEDA = 3;
+const alturaColumnaConHastaUnaTarea = "h-36 max-[23rem]:h-44";
+
+function normalizarBusqueda(texto: string) {
+  return texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
 
 function observarVistaEscritorio(actualizar: () => void) {
   const medio = window.matchMedia(consultaEscritorio);
@@ -105,6 +111,7 @@ const erroresMovimiento = {
 
 export default function Tablero() {
   const [consulta, setConsulta] = useState<LecturaTareas | { estado: "cargando" }>({ estado: "cargando" });
+  const [busqueda, setBusqueda] = useState("");
   const [modal, setModal] = useState<{ tipo: "registro" } | { tipo: "detalle" | "editar" | "eliminar"; tarea: Tarea } | null>(null);
   const tareaVisible = modal?.tipo === "detalle" ? modal.tarea : null;
   const [registroConfirmado, setRegistroConfirmado] = useState(false);
@@ -119,6 +126,7 @@ export default function Tablero() {
   const [destinoArrastre, setDestinoArrastre] = useState<EstadoTarea | null>(null);
   const botonNuevaTarea = useRef<HTMLButtonElement>(null);
   const botonColumnaMovil = useRef<HTMLButtonElement>(null);
+  const campoBusqueda = useRef<HTMLInputElement>(null);
   const enfocarTrasReintento = useRef(false);
   const botonModal = useRef<HTMLButtonElement>(null);
   const [movimientoActual, setMovimientoActual] = useState<{ id: string; destino: EstadoTarea } | null>(null);
@@ -277,17 +285,14 @@ export default function Tablero() {
     <header className="erp-card erp-card-accent mb-7 p-5 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="erp-kicker">Panel principal</p>
-          <h1 className="mt-1.5 text-2xl font-extrabold text-neutral-950 sm:text-3xl">
+          <h1 className="text-2xl font-extrabold text-neutral-950 sm:text-3xl">
             Mi tablero
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Tus tareas, en un solo lugar.{" "}
-            <span className="font-semibold text-neutral-900">Datos en este navegador</span>
+            Tus tareas, en un solo lugar.
             {consulta.estado === "lista" && (
               <>
-                {" "}
-                | En curso:{" "}
+                {" En curso: "}
                 <span className="erp-mono-number text-neutral-950">
                   {totalEnCurso}/{MAX_TAREAS_EN_CURSO}
                 </span>
@@ -368,6 +373,17 @@ export default function Tablero() {
       </div>
     );
   }
+
+  const termino = busqueda.trim().normalize("NFC");
+  const filtrando = (termino.match(/\p{L}/gu)?.length ?? 0) >= MIN_LETRAS_BUSQUEDA;
+  const terminoComparable = normalizarBusqueda(termino);
+  const tareasVisibles = filtrando
+    ? consulta.tareas.filter(({ titulo }) => normalizarBusqueda(titulo).includes(terminoComparable))
+    : consulta.tareas;
+  const columnasVisibles = columnas.map((columna) => ({
+    columna,
+    tareasColumna: tareasVisibles.filter(({ estado }) => estado === columna.estado),
+  }));
 
   return (
     <div>
@@ -471,36 +487,64 @@ export default function Tablero() {
         </div>
       )}
 
-      <section aria-labelledby="titulo-gestion-operativa">
+      <section aria-labelledby="titulo-buscar-actividad">
         <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="erp-kicker">Gestión operativa</p>
-            <h2
-              id="titulo-gestion-operativa"
-              className="mt-1 text-xl font-extrabold text-neutral-950"
-            >
-              Actividades
-            </h2>
-          </div>
+          <h2 id="titulo-buscar-actividad" className="text-xl font-extrabold text-neutral-950">
+            <label htmlFor="buscar-tareas">Buscar Actividad</label>
+          </h2>
           <div className="text-xs font-medium text-slate-600 sm:text-right">
             {vistaEscritorio && (
-              <>
-                <p>Arrastra una tarjeta a otra columna para cambiar su estado.</p>
-                <p id="ayuda-mover-teclado">
-                  Con Tab, enfoca una tarjeta y pulsa 1 para Pendiente, 2 para En curso o 3 para Completadas.
-                </p>
-              </>
+              <p>Arrastra una tarjeta a otra columna para cambiar su estado.</p>
             )}
             <p>Máximo {MAX_TAREAS_EN_CURSO} tareas simultáneas en curso · Cierre definitivo al completar</p>
           </div>
         </div>
 
+        <form
+          role="search"
+          aria-labelledby="titulo-buscar-actividad"
+          onSubmit={(evento) => {
+            evento.preventDefault();
+            setBusqueda(termino);
+            campoBusqueda.current?.focus();
+          }}
+          className="mb-4"
+        >
+          <div className="flex gap-2">
+            <input
+              ref={campoBusqueda}
+              id="buscar-tareas"
+              type="search"
+              value={busqueda}
+              onChange={(evento) => setBusqueda(evento.currentTarget.value)}
+              aria-describedby="ayuda-buscar-tareas"
+              className="min-h-11 min-w-0 flex-1 rounded border border-slate-500 bg-white px-3 py-2 text-base text-neutral-950"
+            />
+            <button
+              type="submit"
+              aria-label="Buscar"
+              title="Buscar"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded bg-neutral-950 text-white hover:bg-black"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-5">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
+            </button>
+          </div>
+          <p id="ayuda-buscar-tareas" className={filtrando ? "sr-only" : "mt-1.5 text-xs text-slate-600"}>
+            Escribe al menos {MIN_LETRAS_BUSQUEDA} letras.
+          </p>
+          <p role="status" className={filtrando ? "mt-1.5 text-xs text-slate-600" : "sr-only"}>
+            {filtrando && `${tareasVisibles.length} ${tareasVisibles.length === 1 ? "coincidencia" : "coincidencias"} en el tablero.`}
+          </p>
+        </form>
+
         <nav
           aria-label="Estados de las tareas"
           className={`mb-4 grid-cols-3 gap-1 rounded border-2 border-slate-200 bg-slate-200/70 p-1 ${vistaEscritorio ? "hidden" : "grid"}`}
         >
-          {columnas.map((columna) => {
-            const cantidad = consulta.tareas.filter((t) => t.estado === columna.estado).length;
+          {columnasVisibles.map(({ columna, tareasColumna }) => {
             const activa = columnaMovil === columna.estado;
             return (
               <button
@@ -522,8 +566,9 @@ export default function Tablero() {
                     activa ? columna.countClassName : "bg-slate-200 text-slate-700"
                   }`}
                 >
-                  {cantidad}
-                  {columna.estado === "en_curso" && `/${MAX_TAREAS_EN_CURSO}`}
+                  {tareasColumna.length}
+                  {filtrando && <span className="sr-only">{tareasColumna.length === 1 ? " coincidencia" : " coincidencias"}</span>}
+                  {!filtrando && columna.estado === "en_curso" && `/${MAX_TAREAS_EN_CURSO}`}
                 </span>
               </button>
             );
@@ -534,10 +579,7 @@ export default function Tablero() {
           className={`grid items-start gap-5 ${vistaEscritorio ? "grid-cols-3" : "grid-cols-1"}`}
           aria-label="Tareas por estado"
         >
-          {columnas.map((columna) => {
-            const tareasColumna = consulta.tareas.filter(
-              (tarea) => tarea.estado === columna.estado,
-            );
+          {columnasVisibles.map(({ columna, tareasColumna }) => {
             const visibleEnMovil = columnaMovil === columna.estado;
 
             return (
@@ -564,25 +606,31 @@ export default function Tablero() {
                   <span
                     className={`erp-mono-number shrink-0 rounded px-2 py-0.5 text-xs ${columna.countClassName}`}
                     aria-label={
-                      columna.estado === "en_curso"
+                      filtrando
+                        ? `${tareasColumna.length} ${tareasColumna.length === 1 ? "coincidencia" : "coincidencias"}`
+                        : columna.estado === "en_curso"
                         ? `${tareasColumna.length} de ${MAX_TAREAS_EN_CURSO} tareas en curso`
                         : `${tareasColumna.length} tareas`
                     }
                   >
                     {tareasColumna.length}
-                    {columna.estado === "en_curso" && ` / ${MAX_TAREAS_EN_CURSO}`}
+                    {!filtrando && columna.estado === "en_curso" && ` / ${MAX_TAREAS_EN_CURSO}`}
                   </span>
                 </header>
 
                 {tareasColumna.length === 0 ? (
-                  <p className="flex min-h-36 items-center justify-center rounded border-2 border-dashed border-slate-300 bg-white/70 px-4 py-6 text-center text-sm text-slate-600">
-                    {columna.vacio}
+                  <p className={`flex ${alturaColumnaConHastaUnaTarea} items-center justify-center rounded border-2 border-dashed border-slate-300 bg-white/70 px-4 py-6 text-center text-sm text-slate-600`}>
+                    {filtrando ? "No hay coincidencias en esta columna." : columna.vacio}
                   </p>
                 ) : (
                   <ul
                     tabIndex={0}
                     aria-label={`Tareas en ${columna.titulo}`}
-                    className={`space-y-3 overflow-y-auto overscroll-contain p-1 ${vistaEscritorio ? "max-h-[calc(100dvh-18rem)]" : ""}`}
+                    className={`space-y-3 overflow-y-auto overscroll-contain p-1 ${
+                      tareasColumna.length === 1
+                        ? alturaColumnaConHastaUnaTarea
+                        : vistaEscritorio ? "max-h-[calc(100dvh-18rem)]" : ""
+                    }`}
                   >
                     {tareasColumna.map((tarea) => {
                       const activa = tarea.estado !== "completada";
@@ -594,7 +642,6 @@ export default function Tablero() {
                           id={`tarea-${tarea.id}`}
                           tabIndex={movibleEnEscritorio ? 0 : -1}
                           aria-busy={idMoviendo === tarea.id}
-                          aria-describedby={movibleEnEscritorio ? "ayuda-mover-teclado" : undefined}
                           aria-keyshortcuts={movibleEnEscritorio ? "1 2 3" : undefined}
                           onPointerDown={movibleEnEscritorio ? (evento) => prepararArrastre(evento, tarea) : undefined}
                           onPointerMove={activa ? arrastrar : undefined}
