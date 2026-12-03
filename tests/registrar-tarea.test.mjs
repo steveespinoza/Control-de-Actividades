@@ -64,10 +64,12 @@ test("Guarda subtareas sin marcar, conserva sus datos al mover y las marca al co
   const registro = await registrarTarea("Preparar revisión", [" Enviar agenda ", " \t ", "<b>Revisar notas</b>"]);
   assert.equal(registro.estado, "guardada");
   const [guardada] = JSON.parse(entorno.contenido);
-  assert.deepEqual(guardada.subtareas, [
+  assert.deepEqual(guardada.subtareas.map(({ titulo, completada }) => ({ titulo, completada })), [
     { titulo: "Enviar agenda", completada: false },
     { titulo: "<b>Revisar notas</b>", completada: false },
   ]);
+  assert.equal(new Set(guardada.subtareas.map(({ id }) => id)).size, 2);
+  assert.deepEqual(registro.tareas[0].subtareas, guardada.subtareas);
 
   assert.equal((await moverTarea(guardada.id, "en_curso")).estado, "guardada");
   assert.deepEqual(JSON.parse(entorno.contenido)[0].subtareas, guardada.subtareas);

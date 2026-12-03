@@ -24,13 +24,13 @@ export default function DetalleTarea({ tarea, onCerrar, onTareas }: {
   const guardadoEnCurso = useRef(false);
   const editable = tarea.estado === "en_curso";
 
-  async function guardar(indice: number, completada: boolean) {
+  async function guardar(idSubtarea: string, completada: boolean) {
     if (!editable || guardadoEnCurso.current) return;
 
     guardadoEnCurso.current = true;
     setGuardando(true);
     setError(null);
-    const resultado = await cambiarSubtarea(tarea.id, indice, completada);
+    const resultado = await cambiarSubtarea(tarea.id, idSubtarea, completada);
     guardadoEnCurso.current = false;
     setGuardando(false);
     if (resultado.estado === "error") setError(errores[resultado.motivo]);
@@ -47,15 +47,15 @@ export default function DetalleTarea({ tarea, onCerrar, onTareas }: {
               {editable ? "Marca o desmarca cada subtarea." : "Puedes cambiar las subtareas mientras la tarea está en curso."}
             </p>
             <ul className="space-y-2" aria-describedby="ayuda-estado-subtareas">
-              {tarea.subtareas.map((subtarea, indice) => (
-                <li key={indice}>
+              {tarea.subtareas.map((subtarea) => (
+                <li key={subtarea.id}>
                   <label className={`flex min-h-10 items-start gap-3 rounded border border-slate-200 px-3 py-2 text-sm leading-6 text-slate-700 ${editable && !guardando ? "cursor-pointer hover:bg-slate-50" : ""}`}>
                     <input
                       type="checkbox"
                       checked={subtarea.completada}
                       disabled={!editable}
                       aria-disabled={guardando || undefined}
-                      onChange={(evento) => void guardar(indice, evento.currentTarget.checked)}
+                      onChange={(evento) => void guardar(subtarea.id, evento.currentTarget.checked)}
                       className="mt-1 size-4 shrink-0 accent-neutral-950 disabled:accent-slate-600"
                     />
                     <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{subtarea.titulo}</span>

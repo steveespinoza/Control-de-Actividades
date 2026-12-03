@@ -137,14 +137,15 @@ test("Lee el formato anterior y asigna marcas a las subtareas según el estado g
     estado: "lista",
     tareas: [
       tareas[0],
-      { ...tareas[1], subtareas: [{ titulo: "Preparar agenda", completada: false }] },
-      { ...tareas[2], subtareas: [{ titulo: "Confirmar hora", completada: true }] },
+      { ...tareas[1], subtareas: [{ id: "anterior-0", titulo: "Preparar agenda", completada: false }] },
+      { ...tareas[2], subtareas: [{ id: "anterior-0", titulo: "Confirmar hora", completada: true }] },
     ],
   });
 });
 
-test("Rechaza subtareas con títulos o marcas inválidos", () => {
-  for (const subtareas of ["Preparar agenda", [{ titulo: "Preparar agenda", completada: "true" }], [" "]]) {
+test("Rechaza subtareas con títulos, marcas o identificadores inválidos", () => {
+  const duplicada = { id: "fecha", titulo: "Preparar agenda", completada: false };
+  for (const subtareas of ["Preparar agenda", [{ ...duplicada, completada: "true" }], [" "], [{ ...duplicada, id: "" }], [duplicada, duplicada]]) {
     const contenido = JSON.stringify([{ ...tarea(1), subtareas }]);
     assert.deepEqual(prepararLectura(contenido)(), { estado: "error", motivo: "datos" });
   }

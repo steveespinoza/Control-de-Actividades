@@ -2,7 +2,7 @@ export const MAX_TAREAS_EN_CURSO = 10;
 
 export type EstadoTarea = "pendiente" | "en_curso" | "completada";
 
-export type Subtarea = { titulo: string; completada: boolean };
+export type Subtarea = { id: string; titulo: string; completada: boolean };
 
 export type Tarea = {
   id: string;
@@ -12,10 +12,12 @@ export type Tarea = {
   fecha_finalizacion: string | null;
 };
 
-type TareaGuardada = Omit<Tarea, "subtareas"> & { subtareas?: (string | Subtarea)[] };
+type SubtareaGuardada = Omit<Subtarea, "id"> & { id?: string };
+type TareaGuardada = Omit<Tarea, "subtareas"> & { subtareas?: (string | SubtareaGuardada)[] };
 
-function esSubtarea(valor: unknown): valor is Subtarea {
+function esSubtarea(valor: unknown): valor is SubtareaGuardada {
   return typeof valor === "object" && valor !== null &&
+    (!("id" in valor) || (typeof valor.id === "string" && valor.id.length > 0)) &&
     "titulo" in valor && typeof valor.titulo === "string" && valor.titulo.trim().length > 0 &&
     "completada" in valor && typeof valor.completada === "boolean";
 }
@@ -60,8 +62,12 @@ export function normalizarTarea({ subtareas, ...tarea }: TareaGuardada): Tarea {
 
   return {
     ...tarea,
-    subtareas: subtareas.map((subtarea) => typeof subtarea === "string"
-      ? { titulo: subtarea, completada: tarea.estado === "completada" }
-      : subtarea),
+    // Los registros antiguos conservan una identidad estable hasta el siguiente guardado.
+    subtareas: subtareas.map((subtarea, indice) => {
+      const idAnterior = `anterior-${indice}`;
+      return typeof subtarea === "string"
+        ? { id: idAnterior, titulo: subtarea, completada: tarea.estado === "completada" }
+        : { ...subtarea, id: subtarea.id ?? idAnterior };
+    }),
   };
 }

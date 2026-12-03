@@ -38,7 +38,7 @@ Estos requisitos se basan en [Problema y objetivo](../00-Inicio/Problema-y-Objet
 - Al confirmar un movimiento, la misma tarea debe dejar de aparecer en la columna de origen y aparecer en la de destino.
 - Mover una tarea debe conservar su título y no generar una copia del pendiente.
 - Todo movimiento hacia **En curso** debe cumplir el límite de RF-04.
-- Las tareas en **Completadas** deben permanecer en esa columna. El sistema debe rechazar cualquier intento de devolverlas a **Pendiente** o **En curso** y no ofrecer controles para reabrirlas.
+- El sistema debe rechazar cualquier intento de devolver una tarea completada a **Pendiente** o **En curso** y no ofrecer controles para reabrirla.
 - La finalización de una tarea debe marcar automáticamente todas sus subtareas y permitir el cierre aunque queden casillas sin marcar.
 - Si el movimiento falla, el sistema debe comunicarlo y conservar o restaurar el estado anterior.
 
@@ -80,3 +80,17 @@ Estos requisitos se basan en [Problema y objetivo](../00-Inicio/Problema-y-Objet
 - Si no se terminaron tareas en ese periodo, debe mostrar **0**.
 - Cada tarea debe contarse una sola vez, en la semana de su finalización. Las tareas completadas no pueden reabrirse, según RF-03.
 - Una recarga de la página o un intento repetido de completar la misma tarea no debe incrementar el conteo ni registrar otra finalización.
+
+## RF-07. Eliminar una tarea
+
+- Cada tarjeta debe ofrecer un icono de papelera, en **Pendiente**, **En curso** y **Completadas**.
+- Antes de borrar, el sistema debe mostrar el título de la tarea y pedir confirmación. Cancelar conserva el registro.
+- Al confirmar, debe quitar el registro completo de localStorage, con sus subtareas y su fecha de finalización si la tiene. Una completada eliminada deja de contar en su semana de finalización.
+- Si el guardado falla, la tarea debe permanecer en el tablero y el sistema debe comunicar el fallo.
+
+## RF-08. Editar una tarea activa
+
+- Las tarjetas de **Pendiente** y **En curso** deben ofrecer un lápiz que abra el título y las subtareas actuales en un modal.
+- El usuario puede cambiar el título, añadir subtareas y quitar las que ya no necesite. El título debe contener texto. Las subtareas conservadas mantienen sus marcas y las nuevas empiezan sin marcar.
+- Los cambios se aplican al guardar, sin mover la tarea de columna. Cancelar conserva el registro anterior.
+- Si la tarea ya está completada, la edición se rechaza aunque el formulario estuviera abierto antes del cierre.

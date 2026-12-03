@@ -44,40 +44,40 @@ function escrituras() {
 }
 
 test("Solo En curso permite marcar y desmarcar una subtarea", async () => {
-  const actual = { ...tarea("en_curso"), subtareas: [{ titulo: "Confirmar fecha", completada: false }] };
+  const actual = { ...tarea("en_curso"), subtareas: [{ id: "fecha", titulo: "Confirmar fecha", completada: false }] };
   preparar([actual]);
 
-  assert.equal((await cambiarSubtarea(actual.id, 0, true)).estado, "guardada");
+  assert.equal((await cambiarSubtarea(actual.id, "fecha", true)).estado, "guardada");
   assert.equal(JSON.parse(entorno.contenido)[0].subtareas[0].completada, true);
-  assert.equal((await cambiarSubtarea(actual.id, 0, false)).estado, "guardada");
+  assert.equal((await cambiarSubtarea(actual.id, "fecha", false)).estado, "guardada");
   assert.deepEqual(JSON.parse(entorno.contenido), [actual]);
 
   await moverTarea(actual.id, "pendiente");
-  const resultado = await cambiarSubtarea(actual.id, 0, true);
+  const resultado = await cambiarSubtarea(actual.id, "fecha", true);
   assert.equal(resultado.motivo, "estado");
   assert.deepEqual(JSON.parse(entorno.contenido), [{ ...actual, estado: "pendiente" }]);
   assert.equal(escrituras().length, 3);
 });
 
 test("Una escritura rechazada conserva la marca anterior de la subtarea", async () => {
-  const actual = { ...tarea("en_curso"), subtareas: [{ titulo: "Confirmar fecha", completada: true }] };
+  const actual = { ...tarea("en_curso"), subtareas: [{ id: "fecha", titulo: "Confirmar fecha", completada: true }] };
   preparar([actual]);
   entorno.falloEscritura = true;
 
-  assert.deepEqual(await cambiarSubtarea(actual.id, 0, false), { estado: "error", motivo: "guardado" });
+  assert.deepEqual(await cambiarSubtarea(actual.id, "fecha", false), { estado: "error", motivo: "guardado" });
   assert.deepEqual(JSON.parse(entorno.contenido), [actual]);
 });
 
 test("El cierre marca las subtareas en la misma escritura y rechaza un cambio concurrente posterior", async () => {
   const actual = { ...tarea("en_curso"), subtareas: [
-    { titulo: "Preparar agenda", completada: true },
-    { titulo: "Confirmar fecha", completada: false },
+    { id: "agenda", titulo: "Preparar agenda", completada: true },
+    { id: "fecha", titulo: "Confirmar fecha", completada: false },
   ] };
   let liberar;
   preparar([actual], new Promise((resolve) => { liberar = resolve; }));
 
   const cierre = completarTarea(actual.id);
-  const cambio = cambiarSubtarea(actual.id, 0, false);
+  const cambio = cambiarSubtarea(actual.id, "agenda", false);
   assert.equal(entorno.bloqueos.length, 2);
   assert.deepEqual(entorno.operaciones, []);
   liberar();

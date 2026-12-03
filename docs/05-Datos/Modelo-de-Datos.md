@@ -9,12 +9,12 @@ Una **Tarea** representa un pendiente personal que puede pasar por los estados d
 | Atributo | Tipo lógico | Obligatorio | Descripción y reglas |
 | --- | --- | --- | --- |
 | `id` | UUID | Sí | Clave primaria. Identifica de forma única a la tarea y se conserva durante su existencia. |
-| `titulo` | Texto | Sí | Nombre visible de la tarea. Debe contener al menos un carácter distinto de espacios y tratarse como texto al mostrarlo. El alcance vigente no contempla editarlo después de crear la tarea. |
-| `subtareas` | Lista de objetos | No | Cada entrada conserva un `titulo` de texto y una marca booleana `completada`. Las marcas se pueden cambiar en tareas en curso. La ausencia del atributo representa una tarea sin subtareas. |
+| `titulo` | Texto | Sí | Nombre visible de la tarea. Debe contener al menos un carácter distinto de espacios. Se puede cambiar mientras la tarea está pendiente o en curso. |
+| `subtareas` | Lista de objetos | No | Cada entrada conserva un `id` único dentro de la tarea, un `titulo` de texto y una marca booleana `completada`. Las marcas se pueden cambiar en tareas en curso. La ausencia del atributo representa una tarea sin subtareas. |
 | `estado` | Valor enumerado | Sí | Solo admite `pendiente`, `en_curso` o `completada`. Las tareas nuevas se crean con `pendiente`. |
 | `fecha_finalizacion` | Instante con referencia temporal explícita | Solo al completar | Es nula en tareas pendientes o en curso. Al completar, guarda el momento de finalización y permanece inmutable. Se representa en UTC y se interpreta en America/Lima para las fechas y el conteo semanal. |
 
-Cada tarea se representa como un objeto dentro de un arreglo JSON en localStorage. El identificador UUID, el título y el estado son cadenas. `fecha_finalizacion` es una cadena ISO 8601 en UTC o `null`. La lectura acepta tareas anteriores sin el atributo `subtareas` o con subtareas como textos. Para esos textos, la marca inicial se obtiene del estado de la tarea y queda marcada si la tarea ya está completada. La colección se consulta sin escribir en localStorage.
+Cada tarea se representa como un objeto dentro de un arreglo JSON en localStorage. El identificador UUID, el título y el estado son cadenas. `fecha_finalizacion` es una cadena ISO 8601 en UTC o `null`. La lectura acepta tareas anteriores sin subtareas, así como subtareas guardadas como textos u objetos sin identificador. A las entradas antiguas se les asigna un identificador estable según su posición inicial, que se conserva en el siguiente guardado. Para las subtareas que eran textos, la marca inicial se obtiene del estado de la tarea y queda marcada si la tarea ya está completada. La consulta por sí sola no escribe en localStorage.
 
 ## Diagrama del modelo
 
@@ -73,7 +73,7 @@ Ejemplo del formato de almacenamiento; no se carga automáticamente en la aplica
   {
     "id": "10000000-0000-4000-8000-000000000001",
     "titulo": "Preparar la revisión semanal",
-    "subtareas": [{ "titulo": "Preparar agenda", "completada": false }, { "titulo": "Confirmar hora", "completada": false }],
+    "subtareas": [{ "id": "20000000-0000-4000-8000-000000000001", "titulo": "Preparar agenda", "completada": false }],
     "estado": "pendiente",
     "fecha_finalizacion": null
   }
@@ -81,6 +81,10 @@ Ejemplo del formato de almacenamiento; no se carga automáticamente en la aplica
 ```
 
 La consulta no escribe ni inicializa la clave. El registro inicializa el arreglo al guardar la primera tarea y conserva todas las tareas existentes al añadir las siguientes. Los movimientos de HU-03 conservan este modelo, sin duplicar ni eliminar tareas. Una lectura fallida o un contenido inválido impiden escribir. El avance semanal se calcula desde las fechas guardadas, sin persistir contadores adicionales.
+
+La eliminación usa el mismo bloqueo exclusivo que los demás cambios. Guarda el arreglo sin la tarea indicada, incluidas sus subtareas y su fecha de finalización. Si el registro ya no existe, devuelve la colección actual sin escribir. El avance semanal deja de contar la tarea eliminada.
+
+La edición aplica los cambios a la tarea vigente dentro del bloqueo. Conserva su estado y las marcas de las subtareas que permanezcan. Los identificadores permiten quitar o marcar la subtarea elegida aunque su posición en la lista haya cambiado entre pestañas.
 
 Los datos quedan asociados al mismo sitio y navegador. La recarga y la reapertura recuperan la información mientras se conserven sus datos locales, sin sincronización entre navegadores o dispositivos.
 

@@ -16,6 +16,8 @@ Este alcance reúne lo definido en [Problema y objetivo](../00-Inicio/Problema-y
 | Límite de trabajo en curso | Admitir hasta **10 tareas** en **En curso**, mostrar la ocupación y rechazar movimientos que superen ese máximo. | RF-04 |
 | Persistencia | Conservar títulos, subtareas, estados y fechas de finalización en localStorage al recargar o volver a abrir la aplicación, mientras se mantengan los datos del navegador. | RF-05 |
 | Avance semanal | Consultar cuántas tareas se completaron en la semana correspondiente, mostrando el intervalo de fechas y **0** cuando no hubo finalizaciones. | RF-06 |
+| Eliminar tareas | Borrar una tarea en cualquier columna después de confirmar. Se quitan su registro y subtareas. Si estaba completada, deja de contar en su semana de finalización. | RF-07 |
+| Editar tareas activas | Cambiar el título y añadir o quitar subtareas en **Pendiente** y **En curso**. Se conservan las marcas de las subtareas restantes. | RF-08 |
 
 Los errores de carga o guardado deben comunicarse sin presentar una operación fallida como exitosa ni perder o duplicar tareas por un movimiento.
 

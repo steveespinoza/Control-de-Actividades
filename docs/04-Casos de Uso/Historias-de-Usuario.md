@@ -132,4 +132,4 @@ Todas las historias deben cumplir los [requisitos no funcionales](../02-Requisit
 
 La evaluación de rendimiento utiliza **200 tareas en total**, conexión normal por **Wi-Fi o datos móviles 4G** y un máximo de **3 segundos** para las operaciones definidas en RNF-04. Las 200 tareas no constituyen un límite de creación; el límite funcional sigue siendo de 10 tareas en curso.
 
-Las historias no incorporan funciones de [Fuera de alcance](../03-Alcance/Fuera-de-Alcance.md), como edición, eliminación o reapertura de tareas, colaboración, notificaciones o sincronización entre dispositivos.
+Los requisitos [RF-07](../02-Requisitos/Requisitos-Funcionales.md#rf-07-eliminar-una-tarea) y [RF-08](../02-Requisitos/Requisitos-Funcionales.md#rf-08-editar-una-tarea-activa) describen el borrado definitivo y la edición de tareas activas. Las historias no incorporan funciones de [Fuera de alcance](../03-Alcance/Fuera-de-Alcance.md), como reapertura de tareas, colaboración, notificaciones o sincronización entre dispositivos.
