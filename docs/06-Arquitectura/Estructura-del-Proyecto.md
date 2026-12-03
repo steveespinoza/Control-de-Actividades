@@ -14,7 +14,9 @@ La tabla siguiente identifica el código existente. El árbol posterior incluye 
 | `app/globals.css` | Estilos globales y entrada de Tailwind CSS 4. |
 | `app/_components/app-shell.tsx` | Barra lateral gris claro, cabecera móvil negra y apertura y cierre del menú con gestión del foco. |
 | `app/_components/tablero.tsx` | Consulta, columnas, ocupación, movimientos y finalización, con carga, espera, éxito, errores y conservación del foco. |
-| `app/_components/formulario-tarea.tsx` | Registro de HU-02, validación de título, espera, error y conservación del valor ante fallos. |
+| `app/_components/formulario-tarea.tsx` | Registro de HU-02 con título y subtareas opcionales, espera y conservación de los campos ante fallos. |
+| `app/_components/detalle-tarea.tsx` | Consulta de la tarea y actualización de sus casillas cuando está en curso. |
+| `app/_components/modal-tarea.tsx` | Diálogo nativo para el registro y la consulta de una tarea. |
 | `app/_components/avance-semanal.tsx` | Consulta de HU-07, navegación entre semanas y estados de carga, resultado y error. |
 | `app/lib/avance-semanal.ts` | Límites semanales en Lima, intervalo visible y conteo desde las finalizaciones. |
 | `app/lib/tareas.ts` | Tipo Tarea, validación de atributos y máximo de tareas en curso. |
@@ -47,6 +49,8 @@ app/
 │   ├── app-shell.tsx                Navegación lateral y menú móvil.
 │   ├── tablero.tsx                  Columnas, tareas y acciones de cambio de estado.
 │   ├── formulario-tarea.tsx         Registro de pendientes y mensajes del formulario.
+│   ├── detalle-tarea.tsx            Detalle y casillas de subtareas.
+│   ├── modal-tarea.tsx              Diálogo de registro y consulta.
 │   └── avance-semanal.tsx           Intervalo semanal y conteo de completadas.
 └── lib/
     ├── tareas.ts                    Tipo Tarea, estados y validaciones compartidas.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { randomUUID } from "node:crypto";
-import { completarTarea, moverTarea, registrarTarea, CLAVE_TAREAS } from "./soporte/modulos-tareas.mjs";
+import { cambiarSubtarea, completarTarea, moverTarea, registrarTarea, CLAVE_TAREAS } from "./soporte/modulos-tareas.mjs";
 import { prepararAlmacenamiento } from "./soporte/almacenamiento-tareas.mjs";
 
 const descriptorWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -42,6 +42,57 @@ function tarea(estado = "pendiente") {
 function escrituras() {
   return entorno.operaciones.filter((operacion) => operacion.tipo === "escritura");
 }
+
+test("Solo En curso permite marcar y desmarcar una subtarea", async () => {
+  const actual = { ...tarea("en_curso"), subtareas: [{ titulo: "Confirmar fecha", completada: false }] };
+  preparar([actual]);
+
+  assert.equal((await cambiarSubtarea(actual.id, 0, true)).estado, "guardada");
+  assert.equal(JSON.parse(entorno.contenido)[0].subtareas[0].completada, true);
+  assert.equal((await cambiarSubtarea(actual.id, 0, false)).estado, "guardada");
+  assert.deepEqual(JSON.parse(entorno.contenido), [actual]);
+
+  await moverTarea(actual.id, "pendiente");
+  const resultado = await cambiarSubtarea(actual.id, 0, true);
+  assert.equal(resultado.motivo, "estado");
+  assert.deepEqual(JSON.parse(entorno.contenido), [{ ...actual, estado: "pendiente" }]);
+  assert.equal(escrituras().length, 3);
+});
+
+test("Una escritura rechazada conserva la marca anterior de la subtarea", async () => {
+  const actual = { ...tarea("en_curso"), subtareas: [{ titulo: "Confirmar fecha", completada: true }] };
+  preparar([actual]);
+  entorno.falloEscritura = true;
+
+  assert.deepEqual(await cambiarSubtarea(actual.id, 0, false), { estado: "error", motivo: "guardado" });
+  assert.deepEqual(JSON.parse(entorno.contenido), [actual]);
+});
+
+test("El cierre marca las subtareas en la misma escritura y rechaza un cambio concurrente posterior", async () => {
+  const actual = { ...tarea("en_curso"), subtareas: [
+    { titulo: "Preparar agenda", completada: true },
+    { titulo: "Confirmar fecha", completada: false },
+  ] };
+  let liberar;
+  preparar([actual], new Promise((resolve) => { liberar = resolve; }));
+
+  const cierre = completarTarea(actual.id);
+  const cambio = cambiarSubtarea(actual.id, 0, false);
+  assert.equal(entorno.bloqueos.length, 2);
+  assert.deepEqual(entorno.operaciones, []);
+  liberar();
+
+  const cerrada = {
+    ...actual,
+    estado: "completada",
+    fecha_finalizacion: instanteInicial,
+    subtareas: actual.subtareas.map((subtarea) => ({ ...subtarea, completada: true })),
+  };
+  assert.deepEqual(await cierre, { estado: "guardada", tareas: [cerrada] });
+  assert.deepEqual(await cambio, { estado: "error", motivo: "estado", tareas: [cerrada] });
+  assert.deepEqual(JSON.parse(entorno.contenido), [cerrada]);
+  assert.equal(escrituras().length, 1);
+});
 
 test("01. Completar desde Pendiente guarda estado y fecha UTC juntos y conserva las demás tareas", async () => {
   const pendiente = tarea(); const otras = [tarea("en_curso"), tarea("completada")];

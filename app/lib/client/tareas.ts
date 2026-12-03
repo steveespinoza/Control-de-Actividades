@@ -1,4 +1,4 @@
-import { esTarea, MAX_TAREAS_EN_CURSO, type Tarea } from "../tareas";
+import { esTarea, MAX_TAREAS_EN_CURSO, normalizarTarea, type Tarea } from "../tareas";
 
 export const CLAVE_TAREAS = "control-de-actividades:tareas";
 
@@ -42,6 +42,10 @@ export type FinalizacionTarea =
   | { estado: "guardada"; tareas: Tarea[] }
   | { estado: "error"; motivo: "acceso" | "datos" | "guardado" | "navegador" | "espera" | "no_encontrada"; tareas?: Tarea[] };
 
+export type CambioSubtarea =
+  | { estado: "guardada"; tareas: Tarea[] }
+  | { estado: "error"; motivo: "acceso" | "datos" | "guardado" | "navegador" | "espera" | "no_encontrada" | "estado" | "subtarea"; tareas?: Tarea[] };
+
 export function leerTareas(): LecturaTareas {
   let contenido: string | null;
 
@@ -67,17 +71,19 @@ export function leerTareas(): LecturaTareas {
       return { estado: "error", motivo: "datos" };
     }
 
-    return { estado: "lista", tareas: datos };
+    return { estado: "lista", tareas: datos.map(normalizarTarea) };
   } catch {
     return { estado: "error", motivo: "datos" };
   }
 }
 
-export async function registrarTarea(titulo: string): Promise<RegistroTarea> {
+export async function registrarTarea(titulo: string, subtareas: string[] = []): Promise<RegistroTarea> {
   if (titulo.trim().length === 0) return { estado: "error", motivo: "titulo" };
 
   try {
     if (!window.navigator.locks) return { estado: "error", motivo: "navegador" };
+    const subtareasGuardadas = subtareas.map((subtarea) => subtarea.trim()).filter(Boolean)
+      .map((titulo) => ({ titulo, completada: false }));
 
     // La lectura y la escritura comparten un bloqueo entre pestañas del mismo sitio.
     return await conBloqueo<RegistroTarea>(() => {
@@ -87,6 +93,7 @@ export async function registrarTarea(titulo: string): Promise<RegistroTarea> {
       const tarea: Tarea = {
         id: window.crypto.randomUUID(),
         titulo,
+        ...(subtareasGuardadas.length > 0 ? { subtareas: subtareasGuardadas } : {}),
         estado: "pendiente",
         fecha_finalizacion: null,
       };
@@ -132,6 +139,32 @@ export async function moverTarea(id: string, destino: "pendiente" | "en_curso"):
   }
 }
 
+export async function cambiarSubtarea(id: string, indice: number, completada: boolean): Promise<CambioSubtarea> {
+  try {
+    if (!window.navigator.locks) return { estado: "error", motivo: "navegador" };
+
+    return await conBloqueo<CambioSubtarea>(() => {
+      const lectura = leerTareas();
+      if (lectura.estado === "error") return lectura;
+
+      const tarea = lectura.tareas.find((existente) => existente.id.toLowerCase() === id.toLowerCase());
+      if (!tarea) return { estado: "error", motivo: "no_encontrada", tareas: lectura.tareas };
+      if (tarea.estado !== "en_curso") return { estado: "error", motivo: "estado", tareas: lectura.tareas };
+      if (!Number.isInteger(indice) || !tarea.subtareas?.[indice]) {
+        return { estado: "error", motivo: "subtarea", tareas: lectura.tareas };
+      }
+      if (tarea.subtareas[indice].completada === completada) return { estado: "guardada", tareas: lectura.tareas };
+
+      const subtareas = tarea.subtareas.map((subtarea, posicion) => posicion === indice ? { ...subtarea, completada } : subtarea);
+      const tareas = lectura.tareas.map((existente) => existente.id === tarea.id ? { ...tarea, subtareas } : existente);
+      window.localStorage.setItem(CLAVE_TAREAS, JSON.stringify(tareas));
+      return { estado: "guardada", tareas };
+    });
+  } catch (error) {
+    return { estado: "error", motivo: motivoGuardado(error) };
+  }
+}
+
 export async function completarTarea(id: string): Promise<FinalizacionTarea> {
   try {
     if (!window.navigator.locks) return { estado: "error", motivo: "navegador" };
@@ -145,10 +178,11 @@ export async function completarTarea(id: string): Promise<FinalizacionTarea> {
       if (tarea.estado === "completada") return { estado: "guardada", tareas: lectura.tareas };
 
       const fechaFinalizacion = new Date().toISOString();
+      const subtareas = tarea.subtareas?.map((subtarea) => ({ ...subtarea, completada: true }));
       const tareas = lectura.tareas.map((existente) => existente.id === tarea.id
-        ? { ...existente, estado: "completada" as const, fecha_finalizacion: fechaFinalizacion }
+        ? { ...existente, ...(subtareas ? { subtareas } : {}), estado: "completada" as const, fecha_finalizacion: fechaFinalizacion }
         : existente);
-      // Estado y fecha se confirman juntos, en una única escritura de la colección.
+      // El cierre, la fecha y las subtareas se confirman en la misma escritura.
       window.localStorage.setItem(CLAVE_TAREAS, JSON.stringify(tareas));
       return { estado: "guardada", tareas };
     });
