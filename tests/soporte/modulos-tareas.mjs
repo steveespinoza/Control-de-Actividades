@@ -26,6 +26,6 @@ for (const archivo of ["tareas.ts", "client/tareas.ts", "avance-semanal.ts"]) {
 }
 
 const { default: modulo } = await import(pathToFileURL(path.join(carpetaTemporal, "client/tareas.js")).href);
-export const { leerTareas, registrarTarea, moverTarea, completarTarea, cambiarSubtarea, CLAVE_TAREAS } = modulo;
+export const { leerTareas, registrarTarea, editarTarea, moverTarea, completarTarea, cambiarSubtarea, eliminarTarea, CLAVE_TAREAS } = modulo;
 const { default: avance } = await import(pathToFileURL(path.join(carpetaTemporal, "avance-semanal.js")).href);
 export const { calcularAvanceSemanal } = avance;

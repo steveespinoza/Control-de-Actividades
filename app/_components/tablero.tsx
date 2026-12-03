@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
 import FormularioTarea from "./formulario-tarea";
 import DetalleTarea from "./detalle-tarea";
+import ConfirmarEliminacionTarea from "./confirmar-eliminacion-tarea";
 import { completarTarea, leerTareas, moverTarea, type LecturaTareas } from "../lib/client/tareas";
 import { MAX_TAREAS_EN_CURSO, type EstadoTarea, type Tarea } from "../lib/tareas";
 
@@ -104,8 +105,8 @@ const erroresMovimiento = {
 
 export default function Tablero() {
   const [consulta, setConsulta] = useState<LecturaTareas | { estado: "cargando" }>({ estado: "cargando" });
-  const [modal, setModal] = useState<"registro" | Tarea | null>(null);
-  const tareaVisible = modal === "registro" ? null : modal;
+  const [modal, setModal] = useState<{ tipo: "registro" } | { tipo: "detalle" | "editar" | "eliminar"; tarea: Tarea } | null>(null);
+  const tareaVisible = modal?.tipo === "detalle" ? modal.tarea : null;
   const [registroConfirmado, setRegistroConfirmado] = useState(false);
   const [columnaMovil, setColumnaMovil] = useState<EstadoTarea>("pendiente");
   const vistaEscritorio = useSyncExternalStore(
@@ -124,7 +125,7 @@ export default function Tablero() {
   const idMoviendo = movimientoActual?.id ?? null;
   const movimientoEnCurso = useRef(false);
   const focoTarea = useRef<{ idTarjeta: string; idVecina?: string } | null>(null);
-  const [mensajeMovimiento, setMensajeMovimiento] = useState<{ tipo: "exito" | "error"; texto: string } | null>(null);
+  const [mensajeTablero, setMensajeTablero] = useState<{ tipo: "exito" | "error"; texto: string } | null>(null);
   const movimientoDisponible = idMoviendo === null && modal === null;
 
   function terminarArrastre(puntero: number) {
@@ -196,12 +197,12 @@ export default function Tablero() {
     movimientoEnCurso.current = true;
     setMovimientoActual({ id, destino });
     setRegistroConfirmado(false);
-    setMensajeMovimiento(null);
+    setMensajeTablero(null);
 
     const resultado = destino === "completada" ? await completarTarea(id) : await moverTarea(id, destino);
     focoTarea.current = { idTarjeta, idVecina: vecina?.id };
     if (resultado.tareas) setConsulta({ estado: "lista", tareas: resultado.tareas });
-    setMensajeMovimiento(
+    setMensajeTablero(
       resultado.estado === "guardada"
         ? {
             tipo: "exito",
@@ -302,9 +303,9 @@ export default function Tablero() {
           disabled={consulta.estado !== "lista" || !movimientoDisponible || idArrastrando !== null}
           onClick={(evento) => {
             setRegistroConfirmado(false);
-            setMensajeMovimiento(null);
+            setMensajeTablero(null);
             botonModal.current = evento.currentTarget;
-            setModal("registro");
+            setModal({ tipo: "registro" });
           }}
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 bg-neutral-950 px-5 py-2.5 text-sm font-bold text-white enabled:hover:bg-black disabled:cursor-default disabled:bg-neutral-300 disabled:text-neutral-600"
         >
@@ -372,13 +373,25 @@ export default function Tablero() {
     <div>
       {cabecera}
 
-      {modal === "registro" && (
+      {(modal?.tipo === "registro" || modal?.tipo === "editar") && (
         <FormularioTarea
           onCancelar={cerrarModal}
-          onGuardada={(tareas) => {
+          tarea={modal.tipo === "editar" ? modal.tarea : undefined}
+          onResultado={(tareas, motivo) => {
             setConsulta({ estado: "lista", tareas });
-            setColumnaMovil("pendiente");
-            setRegistroConfirmado(true);
+            if (modal.tipo === "registro") {
+              setColumnaMovil("pendiente");
+              setRegistroConfirmado(true);
+            } else {
+              setMensajeTablero(motivo
+                ? {
+                    tipo: "error",
+                    texto: motivo === "completada"
+                      ? "La tarea ya está completada y no se puede editar."
+                      : erroresMovimiento.no_encontrada,
+                  }
+                : { tipo: "exito", texto: "Cambios guardados." });
+            }
             cerrarModal();
           }}
         />
@@ -391,8 +404,28 @@ export default function Tablero() {
           onTareas={(tareas) => {
             setConsulta({ estado: "lista", tareas });
             const tareaActual = tareas.find((tarea) => tarea.id === tareaVisible.id);
-            setModal(tareaActual ?? null);
-            if (!tareaActual) setMensajeMovimiento({ tipo: "error", texto: erroresMovimiento.no_encontrada });
+            setModal(tareaActual ? { tipo: "detalle", tarea: tareaActual } : null);
+            if (!tareaActual) setMensajeTablero({ tipo: "error", texto: erroresMovimiento.no_encontrada });
+          }}
+        />
+      )}
+
+      {modal?.tipo === "eliminar" && (
+        <ConfirmarEliminacionTarea
+          tarea={modal.tarea}
+          onCancelar={cerrarModal}
+          onResultado={(tareas, estado) => {
+            const idTarjeta = `tarea-${modal.tarea.id}`;
+            const tarjeta = document.getElementById(idTarjeta);
+            const vecina = tarjeta?.nextElementSibling ?? tarjeta?.previousElementSibling;
+            focoTarea.current = { idTarjeta, idVecina: vecina?.id };
+            botonModal.current = null;
+            setConsulta({ estado: "lista", tareas });
+            setMensajeTablero({
+              tipo: "exito",
+              texto: estado === "eliminada" ? "Tarea eliminada." : "La tarea ya se había eliminado.",
+            });
+            cerrarModal();
           }}
         />
       )}
@@ -410,9 +443,9 @@ export default function Tablero() {
               : "Guardando movimiento…"}
           </p>
         )}
-        {mensajeMovimiento?.tipo === "exito" && (
+        {mensajeTablero?.tipo === "exito" && (
           <p className="mb-4 border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-            {mensajeMovimiento.texto}
+            {mensajeTablero.texto}
           </p>
         )}
       </div>
@@ -421,12 +454,12 @@ export default function Tablero() {
         role="alert"
         aria-atomic="true"
         className={
-          mensajeMovimiento?.tipo === "error"
+          mensajeTablero?.tipo === "error"
             ? "mb-4 border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
             : undefined
         }
       >
-        {mensajeMovimiento?.tipo === "error" ? mensajeMovimiento.texto : ""}
+        {mensajeTablero?.tipo === "error" ? mensajeTablero.texto : ""}
       </p>
 
       {consulta.tareas.length === 0 && (
@@ -610,15 +643,77 @@ export default function Tablero() {
                               type="button"
                               aria-label={`Ver tarea: ${tarea.titulo}`}
                               aria-haspopup="dialog"
+                              title="Ver tarea"
                               disabled={!movimientoDisponible || idArrastrando !== null}
                               onClick={(evento) => {
                                 botonModal.current = evento.currentTarget;
-                                setModal(tarea);
+                                setModal({ tipo: "detalle", tarea });
                               }}
-                              className="min-h-9 border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800 enabled:hover:bg-slate-50 disabled:cursor-default disabled:text-slate-600"
+                              className="inline-flex size-11 shrink-0 items-center justify-center rounded border border-slate-300 bg-white text-slate-800 enabled:hover:bg-slate-50 disabled:cursor-default disabled:text-slate-600"
                             >
-                              Ver
+                              <svg
+                                aria-hidden="true"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                className="size-4"
+                              >
+                                <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+                                <circle cx="12" cy="12" r="2.5" />
+                              </svg>
                             </button>
+                            <div className="ml-auto flex shrink-0 gap-2">
+                              {activa && (
+                                <button
+                                  type="button"
+                                  aria-label={`Editar tarea: ${tarea.titulo}`}
+                                  aria-haspopup="dialog"
+                                  title="Editar tarea"
+                                  disabled={!movimientoDisponible || idArrastrando !== null}
+                                  onClick={(evento) => {
+                                    setRegistroConfirmado(false);
+                                    setMensajeTablero(null);
+                                    botonModal.current = evento.currentTarget;
+                                    setModal({ tipo: "editar", tarea });
+                                  }}
+                                  className="inline-flex size-11 items-center justify-center rounded border border-slate-300 bg-white text-slate-800 enabled:hover:bg-slate-50 disabled:cursor-default disabled:text-slate-600"
+                                >
+                                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4">
+                                    <path d="m14 5 5 5m-2-8 5 5L9 20l-6 1 1-6Z" />
+                                  </svg>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                aria-label={`Eliminar tarea: ${tarea.titulo}`}
+                                aria-haspopup="dialog"
+                                title="Eliminar tarea"
+                                disabled={!movimientoDisponible || idArrastrando !== null}
+                                onClick={(evento) => {
+                                  setRegistroConfirmado(false);
+                                  setMensajeTablero(null);
+                                  botonModal.current = evento.currentTarget;
+                                  setModal({ tipo: "eliminar", tarea });
+                                }}
+                                className="inline-flex size-11 items-center justify-center rounded border border-slate-300 bg-white text-red-700 enabled:hover:border-red-700 enabled:hover:bg-red-50 disabled:cursor-default disabled:text-slate-600"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  className="size-4"
+                                >
+                                  <path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6m4-6v6" />
+                                </svg>
+                              </button>
+                            </div>
                           </div>
                         </li>
                       );

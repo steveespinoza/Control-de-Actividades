@@ -9,7 +9,7 @@ Las exclusiones delimitan esta entrega. No representan funcionalidades desarroll
 | Área | Qué queda fuera |
 | --- | --- |
 | Cuentas y colaboración | Registro de usuarios, inicio de sesión, roles, equipos, asignación de tareas a otras personas y colaboración entre usuarios. Durante el desarrollo, solo el autor tiene acceso al sistema. |
-| Edición y retiro de tareas | Cambiar el título después de crear una tarea, eliminarla o archivarla. Los requisitos actuales contemplan su creación y cambio de estado. |
+| Archivo de tareas | Archivar una tarea para retirarla del tablero. |
 | Reapertura | Devolver una tarea de **Completadas** a **Pendiente** o **En curso**, deshacer su finalización o cambiar su fecha de finalización. Completar es un cierre definitivo. |
 | Información adicional | Prioridades, etiquetas, fechas límite, comentarios y archivos adjuntos. La subtarea se registra con un título y una única casilla de avance. La configuración prevista de S3 no incorpora una función de archivos. |
 | Automatizaciones e integraciones | Recordatorios, notificaciones, tareas recurrentes e integraciones con otros servicios. |

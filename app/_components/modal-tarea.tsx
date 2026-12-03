@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 export default function ModalTarea({
   id,
   titulo,
+  descripcionId,
   onCerrar,
   bloquearCierre = false,
   focoInicial,
@@ -10,6 +11,7 @@ export default function ModalTarea({
 }: {
   id: string;
   titulo: string;
+  descripcionId?: string;
   onCerrar: () => void;
   bloquearCierre?: boolean;
   focoInicial?: RefObject<HTMLElement | null>;
@@ -32,6 +34,7 @@ export default function ModalTarea({
       id={id}
       ref={dialogo}
       aria-labelledby={`${id}-titulo`}
+      aria-describedby={descripcionId}
       onCancel={(evento) => {
         evento.preventDefault();
         if (!bloquearCierre) onCerrar();

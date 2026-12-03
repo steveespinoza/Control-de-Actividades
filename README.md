@@ -25,9 +25,13 @@ npm run dev
 
 Abre [http://localhost:3000](http://localhost:3000). El tablero funciona sin credenciales ni servicios externos. Pulsa **Nueva tarea** para abrir el modal, escribe un título y añade las subtareas que necesites con **Agregar subtarea**. Las subtareas son opcionales. Selecciona **Guardar tarea** para registrarla en **Pendiente**. Si el guardado falla, el título y las subtareas permanecen en el formulario.
 
-Pulsa **Ver** en cualquier tarjeta para consultar su título y sus subtareas. Puedes marcar o desmarcar las casillas de las subtareas cuando la tarea está **En curso**. Si completas la tarea, se marcan automáticamente todas sus subtareas.
+Pulsa el icono de ojo **Ver tarea** en cualquier tarjeta para consultar su título y sus subtareas. Puedes marcar o desmarcar las casillas de las subtareas cuando la tarea está **En curso**. Si completas la tarea, se marcan automáticamente todas sus subtareas.
+
+En **Pendiente** y **En curso**, el lápiz abre el formulario de edición. Puedes cambiar el título, añadir subtareas o quitar las que ya no necesites. Pulsa **Guardar cambios** para conservar la edición.
 
 En escritorio, arrastra una tarjeta activa a la columna de destino. Con el teclado, enfócala con Tab y pulsa **1** para **Pendiente**, **2** para **En curso** o **3** para **Completadas**. En móvil, abre **Mover a** debajo del título y elige uno de los otros dos estados. Al guardar, la tarea cambia de estado y sigues viendo la columna que tenías abierta. **En curso** admite diez tareas. Si está lleno, devuelve una a **Pendiente** o complétala antes de ingresar otra. Pasar a **Completadas** guarda la fecha UTC y cierra la tarea definitivamente. Repetir la finalización conserva la fecha original.
+
+La papelera de cada tarjeta abre una confirmación. Si eliges **Eliminar tarea**, se borra su registro y sus subtareas. Si estaba en **Completadas**, también se descuenta del avance semanal.
 
 Abre **Avance semanal** desde el menú para consultar su vista propia en `/avance-semanal`. Muestra el intervalo y el total de completadas, con controles para consultar la semana anterior, la actual y la siguiente. Las semanas comienzan el lunes a las 00:00 en America/Lima y excluyen el comienzo del lunes siguiente. Una consulta válida sin cierres muestra **0**; una lectura fallida muestra un error y permite reintentar. La vista lee los datos guardados al abrirse y al consultar una semana.
 
@@ -37,7 +41,7 @@ La interfaz utiliza el gris `#d6dfe2` en el fondo del tablero y la barra lateral
 
 El tablero utiliza **localStorage desde el inicio del desarrollo**. La clave `control-de-actividades:tareas` contiene un arreglo JSON de tareas, según el [modelo de datos](docs/05-Datos/Modelo-de-Datos.md#persistencia-en-localstorage). La consulta solo lee y valida. El registro añade una tarea en Pendiente con UUID y fecha de finalización nula, conservando las anteriores.
 
-El registro, los movimientos y la finalización comparten un bloqueo de Web Locks para coordinar lectura y escritura entre pestañas. Al completar, estado y fecha se guardan en una única escritura. El registro requiere además `crypto.randomUUID()`, en un contexto seguro como HTTPS o localhost. Si no hay Web Locks, se informa el problema sin guardar. Las otras pestañas muestran los cambios al recargar o solicitar una operación; no hay actualización visual en tiempo real.
+El registro, la edición, los movimientos, los cambios en subtareas, la finalización y el borrado comparten un bloqueo de Web Locks para coordinar lectura y escritura entre pestañas. Al completar, estado, fecha y marcas de subtareas se guardan en una única escritura. La creación de tareas y subtareas usa `crypto.randomUUID()`, en un contexto seguro como HTTPS o localhost. Si no hay Web Locks, se informa el problema sin guardar. Las otras pestañas muestran los cambios al recargar o solicitar una operación; no hay actualización visual en tiempo real.
 
 La espera para obtener el bloqueo se cancela a los **2,5 segundos**. Se informa que el cambio no se guardó y se habilita el reintento; el formulario conserva el título. La solicitud cancelada no escribe después de liberar el bloqueo. Este límite evita una espera indefinida y no acredita por sí solo el objetivo de rendimiento de RNF-04.
 
@@ -66,7 +70,7 @@ npm run start
 
 ### Pruebas de tareas
 
-`npm test` ejecuta 103 pruebas con el ejecutor de Node.js, con 22 de [lectura](tests/leer-tareas.test.mjs), 20 de [registro](tests/registrar-tarea.test.mjs), 21 de [movimiento](tests/mover-tarea.test.mjs), 23 de [finalización y subtareas](tests/completar-tarea.test.mjs), 6 de [espera del bloqueo](tests/espera-bloqueo.test.mjs) y 11 de [avance semanal](tests/avance-semanal.test.mjs). Requiere las dependencias instaladas con `npm ci`.
+`npm test` ejecuta 117 pruebas con el ejecutor de Node.js, con 22 de [lectura](tests/leer-tareas.test.mjs), 20 de [registro](tests/registrar-tarea.test.mjs), 7 de [edición](tests/editar-tarea.test.mjs), 21 de [movimiento](tests/mover-tarea.test.mjs), 23 de [finalización y subtareas](tests/completar-tarea.test.mjs), 7 de [eliminación](tests/eliminar-tarea.test.mjs), 6 de [espera del bloqueo](tests/espera-bloqueo.test.mjs) y 11 de [avance semanal](tests/avance-semanal.test.mjs). Requiere las dependencias instaladas con `npm ci`.
 
 Las suites comparten [un cargador de los módulos reales](tests/soporte/modulos-tareas.mjs): TypeScript los transpila a una carpeta temporal del sistema, que elimina al terminar. La suite de lectura comprueba integridad y ausencia de escrituras. La de registro comprueba validación, creación, conservación de datos, fallos, reintentos y espera del bloqueo. El almacenamiento y el administrador de bloqueos están simulados; no se accede a los datos reales del navegador.
 
