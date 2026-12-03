@@ -10,14 +10,15 @@ Una **Tarea** representa un pendiente personal que puede pasar por los estados d
 | --- | --- | --- | --- |
 | `id` | UUID | Sí | Clave primaria. Identifica de forma única a la tarea y se conserva durante su existencia. |
 | `titulo` | Texto | Sí | Nombre visible de la tarea. Debe contener al menos un carácter distinto de espacios y tratarse como texto al mostrarlo. El alcance vigente no contempla editarlo después de crear la tarea. |
+| `subtareas` | Lista de objetos | No | Cada entrada conserva un `titulo` de texto y una marca booleana `completada`. Las marcas se pueden cambiar en tareas en curso. La ausencia del atributo representa una tarea sin subtareas. |
 | `estado` | Valor enumerado | Sí | Solo admite `pendiente`, `en_curso` o `completada`. Las tareas nuevas se crean con `pendiente`. |
 | `fecha_finalizacion` | Instante con referencia temporal explícita | Solo al completar | Es nula en tareas pendientes o en curso. Al completar, guarda el momento de finalización y permanece inmutable. Se representa en UTC y se interpreta en America/Lima para las fechas y el conteo semanal. |
 
-Cada tarea se representa como un objeto dentro de un arreglo JSON en localStorage. El identificador UUID, el título y el estado son cadenas; `fecha_finalizacion` es una cadena ISO 8601 en UTC o `null`. La lectura comprueba estos atributos, la unicidad de identificadores y el máximo de 10 tareas en curso, sin corregir ni sobrescribir datos inválidos.
+Cada tarea se representa como un objeto dentro de un arreglo JSON en localStorage. El identificador UUID, el título y el estado son cadenas. `fecha_finalizacion` es una cadena ISO 8601 en UTC o `null`. La lectura acepta tareas anteriores sin el atributo `subtareas` o con subtareas como textos. Para esos textos, la marca inicial se obtiene del estado de la tarea y queda marcada si la tarea ya está completada. La colección se consulta sin escribir en localStorage.
 
 ## Diagrama del modelo
 
-![Modelo lógico: entidad Tarea con id como clave primaria, titulo, estado y fecha_finalizacion.](diagramas/Modelo-de-Datos.svg)
+![Modelo lógico de Tarea con identificador, título, subtareas opcionales, estado y fecha de finalización.](diagramas/Modelo-de-Datos.svg)
 
 ### Explicación del diagrama
 
@@ -38,7 +39,8 @@ La creación y los movimientos están definidos en RF-02 y RF-03. Una tarea pert
 ## Reglas de integridad
 
 - Cada tarea tiene un identificador único. Moverla conserva ese identificador y su título, sin generar otra tarea.
-- Una tarea tiene fecha de finalización si y solo si está completada. El nuevo estado y la fecha se guardan juntos, como una sola operación consistente.
+- Una tarea tiene fecha de finalización si y solo si está completada. El nuevo estado, la fecha y las subtareas marcadas se guardan juntos en una sola escritura. El cierre admite subtareas sin marcar y las marca automáticamente.
+- Los cambios de marca comprueban dentro del mismo bloqueo que la tarea guardada siga en **En curso**.
 - Repetir la finalización de una tarea ya completada conserva su fecha original y no registra otra finalización.
 - El conjunto de tareas con `estado = en_curso` admite un máximo de **10**. La regla se comprueba al guardar y debe mantenerse ante operaciones desde dos pestañas.
 - Alcanzar el máximo permite seguir creando tareas pendientes y sacar tareas de En curso. Las **200 tareas totales** son el volumen de evaluación de rendimiento, sin constituir un límite de creación.
@@ -71,6 +73,7 @@ Ejemplo del formato de almacenamiento; no se carga automáticamente en la aplica
   {
     "id": "10000000-0000-4000-8000-000000000001",
     "titulo": "Preparar la revisión semanal",
+    "subtareas": [{ "titulo": "Preparar agenda", "completada": false }, { "titulo": "Confirmar hora", "completada": false }],
     "estado": "pendiente",
     "fecha_finalizacion": null
   }
@@ -85,6 +88,6 @@ Los datos quedan asociados al mismo sitio y navegador. La recarga y la reapertur
 
 ## Límites y estado
 
-El modelo respeta el [alcance del MVP](../03-Alcance/Alcance-MVP.md) y sus [exclusiones](../03-Alcance/Fuera-de-Alcance.md). El acceso personal sin cuentas y la ausencia de adjuntos, subtareas y colaboración mantienen el modelo centrado en Tarea.
+El modelo respeta el [alcance del MVP](../03-Alcance/Alcance-MVP.md) y sus [exclusiones](../03-Alcance/Fuera-de-Alcance.md). Las subtareas forman parte del registro de la tarea y se conservan al moverla o completarla.
 
 **Estado:** lectura de HU-01, registro de HU-02, movimientos de HU-03 y finalización de HU-05 implementados. HU-07 implementa el avance semanal desde las fechas guardadas, con pruebas de límites y zonas del dispositivo. Las verificaciones se detallan en [HU-01](../04-Casos%20de%20Uso/HU-01.%20Consultar%20mi%20tablero.md#verificación-de-esta-entrega), [HU-02](../04-Casos%20de%20Uso/HU-02.%20Registrar%20un%20pendiente.md#verificación-en-navegador-y-pendientes), [HU-03](../04-Casos%20de%20Uso/HU-03.%20Actualizar%20lo%20que%20estoy%20haciendo.md#verificación-en-navegador-y-pendientes) y [HU-05](../04-Casos%20de%20Uso/HU-05.%20Completar%20una%20tarea.md#verificación-en-navegador-y-pendientes).

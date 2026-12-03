@@ -2,12 +2,23 @@ export const MAX_TAREAS_EN_CURSO = 10;
 
 export type EstadoTarea = "pendiente" | "en_curso" | "completada";
 
+export type Subtarea = { titulo: string; completada: boolean };
+
 export type Tarea = {
   id: string;
   titulo: string;
+  subtareas?: Subtarea[];
   estado: EstadoTarea;
   fecha_finalizacion: string | null;
 };
+
+type TareaGuardada = Omit<Tarea, "subtareas"> & { subtareas?: (string | Subtarea)[] };
+
+function esSubtarea(valor: unknown): valor is Subtarea {
+  return typeof valor === "object" && valor !== null &&
+    "titulo" in valor && typeof valor.titulo === "string" && valor.titulo.trim().length > 0 &&
+    "completada" in valor && typeof valor.completada === "boolean";
+}
 
 function esFechaUtc(valor: unknown): valor is string {
   if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(valor)) {
@@ -19,7 +30,7 @@ function esFechaUtc(valor: unknown): valor is string {
   return !Number.isNaN(fecha.getTime()) && fecha.toISOString() === normalizada;
 }
 
-export function esTarea(valor: unknown): valor is Tarea {
+export function esTarea(valor: unknown): valor is TareaGuardada {
   if (typeof valor !== "object" || valor === null) return false;
 
   return (
@@ -31,9 +42,26 @@ export function esTarea(valor: unknown): valor is Tarea {
     valor.titulo.trim().length > 0 &&
     "estado" in valor &&
     (valor.estado === "pendiente" || valor.estado === "en_curso" || valor.estado === "completada") &&
+    (!("subtareas" in valor) ||
+      (Array.isArray(valor.subtareas) && valor.subtareas.every(
+        (subtarea: unknown) => typeof subtarea === "string"
+          ? subtarea.trim().length > 0
+          : esSubtarea(subtarea) && (valor.estado !== "completada" || subtarea.completada),
+      ))) &&
     "fecha_finalizacion" in valor &&
     (valor.estado === "completada"
       ? esFechaUtc(valor.fecha_finalizacion)
       : valor.fecha_finalizacion === null)
   );
+}
+
+export function normalizarTarea({ subtareas, ...tarea }: TareaGuardada): Tarea {
+  if (!subtareas) return tarea;
+
+  return {
+    ...tarea,
+    subtareas: subtareas.map((subtarea) => typeof subtarea === "string"
+      ? { titulo: subtarea, completada: tarea.estado === "completada" }
+      : subtarea),
+  };
 }

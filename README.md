@@ -23,7 +23,9 @@ npm ci
 npm run dev
 ```
 
-Abre [http://localhost:3000](http://localhost:3000). El tablero funciona sin credenciales ni servicios externos. Pulsa **Nueva tarea**, escribe un título y selecciona **Guardar tarea**. La tarea aparece en Pendiente después de guardarse. Los títulos vacíos o compuestos solo por espacios se rechazan; si el guardado falla, el título permanece en el formulario.
+Abre [http://localhost:3000](http://localhost:3000). El tablero funciona sin credenciales ni servicios externos. Pulsa **Nueva tarea** para abrir el modal, escribe un título y añade las subtareas que necesites con **Agregar subtarea**. Las subtareas son opcionales. Selecciona **Guardar tarea** para registrarla en **Pendiente**. Si el guardado falla, el título y las subtareas permanecen en el formulario.
+
+Pulsa **Ver** en cualquier tarjeta para consultar su título y sus subtareas. Puedes marcar o desmarcar las casillas de las subtareas cuando la tarea está **En curso**. Si completas la tarea, se marcan automáticamente todas sus subtareas.
 
 En escritorio, arrastra una tarjeta activa a la columna de destino. Con el teclado, enfócala con Tab y pulsa **1** para **Pendiente**, **2** para **En curso** o **3** para **Completadas**. En móvil, abre **Mover a** debajo del título y elige uno de los otros dos estados. Al guardar, la tarea cambia de estado y sigues viendo la columna que tenías abierta. **En curso** admite diez tareas. Si está lleno, devuelve una a **Pendiente** o complétala antes de ingresar otra. Pasar a **Completadas** guarda la fecha UTC y cierra la tarea definitivamente. Repetir la finalización conserva la fecha original.
 
@@ -64,7 +66,7 @@ npm run start
 
 ### Pruebas de tareas
 
-`npm test` ejecuta 96 pruebas con el ejecutor de Node.js: 20 de [lectura](tests/leer-tareas.test.mjs), 18 de [registro](tests/registrar-tarea.test.mjs), 21 de [movimiento](tests/mover-tarea.test.mjs), 20 de [finalización](tests/completar-tarea.test.mjs), 6 de [espera del bloqueo](tests/espera-bloqueo.test.mjs) y 11 de [avance semanal](tests/avance-semanal.test.mjs). Requiere las dependencias instaladas con `npm ci`; no necesita levantar la aplicación ni configurar credenciales.
+`npm test` ejecuta 103 pruebas con el ejecutor de Node.js, con 22 de [lectura](tests/leer-tareas.test.mjs), 20 de [registro](tests/registrar-tarea.test.mjs), 21 de [movimiento](tests/mover-tarea.test.mjs), 23 de [finalización y subtareas](tests/completar-tarea.test.mjs), 6 de [espera del bloqueo](tests/espera-bloqueo.test.mjs) y 11 de [avance semanal](tests/avance-semanal.test.mjs). Requiere las dependencias instaladas con `npm ci`.
 
 Las suites comparten [un cargador de los módulos reales](tests/soporte/modulos-tareas.mjs): TypeScript los transpila a una carpeta temporal del sistema, que elimina al terminar. La suite de lectura comprueba integridad y ausencia de escrituras. La de registro comprueba validación, creación, conservación de datos, fallos, reintentos y espera del bloqueo. El almacenamiento y el administrador de bloqueos están simulados; no se accede a los datos reales del navegador.
 

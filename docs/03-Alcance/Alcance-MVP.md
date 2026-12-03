@@ -10,11 +10,11 @@ Este alcance reúne lo definido en [Problema y objetivo](../00-Inicio/Problema-y
 
 | Función | Qué incluye | Referencia |
 | --- | --- | --- |
-| Tablero personal | Consultar las tareas en **Pendiente**, **En curso** y **Completadas**, con sus títulos visibles y acceso directo al abrir la aplicación. | RF-01 |
-| Creación de tareas | Registrar un título no vacío y guardar la nueva tarea en **Pendiente**. | RF-02 |
-| Cambio de estado | Mover tareas pendientes o en curso entre las columnas. Una tarea que llega a **Completadas** queda cerrada y no puede reabrirse. | RF-03 |
+| Tablero personal | Consultar las tareas en **Pendiente**, **En curso** y **Completadas**. **Ver** abre el título y las subtareas, cuyas casillas se pueden cambiar mientras la tarea está en **En curso**. | RF-01 |
+| Creación de tareas | Registrar un título no vacío y agregar subtareas de texto opcionales en un modal. La tarea se guarda en **Pendiente**. | RF-02 |
+| Cambio de estado | Mover tareas pendientes o en curso entre las columnas. Al completar se marcan todas las subtareas y la tarea queda cerrada definitivamente. | RF-03 |
 | Límite de trabajo en curso | Admitir hasta **10 tareas** en **En curso**, mostrar la ocupación y rechazar movimientos que superen ese máximo. | RF-04 |
-| Persistencia | Conservar títulos, estados y fechas de finalización en localStorage al recargar o volver a abrir la aplicación, mientras se mantengan los datos del navegador. | RF-05 |
+| Persistencia | Conservar títulos, subtareas, estados y fechas de finalización en localStorage al recargar o volver a abrir la aplicación, mientras se mantengan los datos del navegador. | RF-05 |
 | Avance semanal | Consultar cuántas tareas se completaron en la semana correspondiente, mostrando el intervalo de fechas y **0** cuando no hubo finalizaciones. | RF-06 |
 
 Los errores de carga o guardado deben comunicarse sin presentar una operación fallida como exitosa ni perder o duplicar tareas por un movimiento.
@@ -29,7 +29,7 @@ Los errores de carga o guardado deben comunicarse sin presentar una operación f
 
 ## Almacenamiento local desde el inicio
 
-Todas las tareas se guardan en **localStorage desde el inicio del desarrollo**, incluidas las completadas. Se conservan títulos, estados y fechas de finalización al recargar o volver a abrir la aplicación en el mismo navegador y sitio, siempre que sus datos locales se mantengan.
+Todas las tareas se guardan en **localStorage desde el inicio del desarrollo**, incluidas las completadas. Se conservan títulos, subtareas, estados y fechas de finalización al recargar o volver a abrir la aplicación en el mismo navegador y sitio, siempre que sus datos locales se mantengan.
 
 El cambio de estado de una tarea no cambia su almacenamiento.
 

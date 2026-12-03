@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
 import FormularioTarea from "./formulario-tarea";
+import DetalleTarea from "./detalle-tarea";
 import { completarTarea, leerTareas, moverTarea, type LecturaTareas } from "../lib/client/tareas";
 import { MAX_TAREAS_EN_CURSO, type EstadoTarea, type Tarea } from "../lib/tareas";
 
@@ -78,6 +79,7 @@ function crearVistaArrastre(tarjeta: HTMLLIElement) {
   const capa = document.createElement("ul");
   capa.className = "capa-arrastre-tarea";
   capa.setAttribute("aria-hidden", "true");
+  capa.inert = true;
   capa.append(vista);
   document.body.append(capa);
   return vista;
@@ -102,7 +104,8 @@ const erroresMovimiento = {
 
 export default function Tablero() {
   const [consulta, setConsulta] = useState<LecturaTareas | { estado: "cargando" }>({ estado: "cargando" });
-  const [formularioVisible, setFormularioVisible] = useState(false);
+  const [modal, setModal] = useState<"registro" | Tarea | null>(null);
+  const tareaVisible = modal === "registro" ? null : modal;
   const [registroConfirmado, setRegistroConfirmado] = useState(false);
   const [columnaMovil, setColumnaMovil] = useState<EstadoTarea>("pendiente");
   const vistaEscritorio = useSyncExternalStore(
@@ -116,13 +119,13 @@ export default function Tablero() {
   const botonNuevaTarea = useRef<HTMLButtonElement>(null);
   const botonColumnaMovil = useRef<HTMLButtonElement>(null);
   const enfocarTrasReintento = useRef(false);
-  const devolverFoco = useRef(false);
+  const botonModal = useRef<HTMLButtonElement>(null);
   const [movimientoActual, setMovimientoActual] = useState<{ id: string; destino: EstadoTarea } | null>(null);
   const idMoviendo = movimientoActual?.id ?? null;
   const movimientoEnCurso = useRef(false);
   const focoTarea = useRef<{ idTarjeta: string; idVecina?: string } | null>(null);
   const [mensajeMovimiento, setMensajeMovimiento] = useState<{ tipo: "exito" | "error"; texto: string } | null>(null);
-  const movimientoDisponible = idMoviendo === null && !formularioVisible;
+  const movimientoDisponible = idMoviendo === null && modal === null;
 
   function terminarArrastre(puntero: number) {
     const arrastre = arrastreTarea.current;
@@ -137,6 +140,7 @@ export default function Tablero() {
   function prepararArrastre(evento: PointerEvent<HTMLLIElement>, tarea: Tarea) {
     if (!movimientoDisponible || arrastreTarea.current || !evento.isPrimary || evento.button !== 0) return;
     if (evento.pointerType === "touch") return;
+    if (evento.target instanceof Element && evento.target.closest("button")) return;
 
     evento.currentTarget.setPointerCapture(evento.pointerId);
     arrastreTarea.current = { tarea, puntero: evento.pointerId, x: evento.clientX, y: evento.clientY };
@@ -184,7 +188,7 @@ export default function Tablero() {
   }
 
   async function mover(id: string, destino: EstadoTarea) {
-    if (movimientoEnCurso.current || formularioVisible) return;
+    if (movimientoEnCurso.current || modal !== null) return;
     const idTarjeta = `tarea-${id}`;
     const origen = vistaEscritorio ? null : document.getElementById(idTarjeta);
     const vecina = origen?.nextElementSibling ?? origen?.previousElementSibling;
@@ -231,17 +235,19 @@ export default function Tablero() {
     }
   }, [consulta, idMoviendo, columnaMovil]);
 
-  function cerrarFormulario() {
-    devolverFoco.current = true;
-    setFormularioVisible(false);
+  function cerrarModal() {
+    setModal(null);
   }
 
   useEffect(() => {
-    if (!formularioVisible && devolverFoco.current) {
-      botonNuevaTarea.current?.focus();
-      devolverFoco.current = false;
+    if (modal === null && botonModal.current) {
+      const boton = botonModal.current.getClientRects().length
+        ? botonModal.current
+        : botonColumnaMovil.current ?? botonNuevaTarea.current;
+      boton?.focus();
+      botonModal.current = null;
     }
-  }, [formularioVisible]);
+  }, [modal]);
 
   useEffect(() => {
     if (consulta.estado === "lista" && enfocarTrasReintento.current) {
@@ -292,13 +298,13 @@ export default function Tablero() {
         <button
           ref={botonNuevaTarea}
           type="button"
-          aria-expanded={formularioVisible}
-          aria-controls={formularioVisible ? "formulario-tarea" : undefined}
+          aria-haspopup="dialog"
           disabled={consulta.estado !== "lista" || !movimientoDisponible || idArrastrando !== null}
-          onClick={() => {
+          onClick={(evento) => {
             setRegistroConfirmado(false);
             setMensajeMovimiento(null);
-            setFormularioVisible(true);
+            botonModal.current = evento.currentTarget;
+            setModal("registro");
           }}
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 bg-neutral-950 px-5 py-2.5 text-sm font-bold text-white enabled:hover:bg-black disabled:cursor-default disabled:bg-neutral-300 disabled:text-neutral-600"
         >
@@ -366,14 +372,27 @@ export default function Tablero() {
     <div>
       {cabecera}
 
-      {formularioVisible && (
+      {modal === "registro" && (
         <FormularioTarea
-          onCancelar={cerrarFormulario}
+          onCancelar={cerrarModal}
           onGuardada={(tareas) => {
             setConsulta({ estado: "lista", tareas });
             setColumnaMovil("pendiente");
             setRegistroConfirmado(true);
-            cerrarFormulario();
+            cerrarModal();
+          }}
+        />
+      )}
+
+      {tareaVisible && (
+        <DetalleTarea
+          tarea={tareaVisible}
+          onCerrar={cerrarModal}
+          onTareas={(tareas) => {
+            setConsulta({ estado: "lista", tareas });
+            const tareaActual = tareas.find((tarea) => tarea.id === tareaVisible.id);
+            setModal(tareaActual ?? null);
+            if (!tareaActual) setMensajeMovimiento({ tipo: "error", texto: erroresMovimiento.no_encontrada });
           }}
         />
       )}
@@ -569,23 +588,38 @@ export default function Tablero() {
                             <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{tarea.titulo}</span>
                           </p>
 
-                          {!vistaEscritorio && activa && (
-                            <select
-                              aria-label={`Mover a otro estado: ${tarea.titulo}`}
-                              value=""
-                              disabled={!movimientoDisponible}
-                              onChange={(evento) => {
-                                const destino = columnas.find((opcion) => opcion.estado === evento.currentTarget.value);
-                                if (destino && destino.estado !== tarea.estado) void mover(tarea.id, destino.estado);
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            {!vistaEscritorio && activa && (
+                              <select
+                                aria-label={`Mover a otro estado: ${tarea.titulo}`}
+                                value=""
+                                disabled={!movimientoDisponible}
+                                onChange={(evento) => {
+                                  const destino = columnas.find((opcion) => opcion.estado === evento.currentTarget.value);
+                                  if (destino && destino.estado !== tarea.estado) void mover(tarea.id, destino.estado);
+                                }}
+                                className="min-h-9 max-w-full cursor-pointer rounded-full border border-slate-500 bg-slate-100 py-1 pr-2 pl-3 text-xs font-bold text-slate-800 disabled:cursor-default disabled:text-slate-600"
+                              >
+                                <option value="" disabled hidden>Mover a</option>
+                                {columnas.filter((opcion) => opcion.estado !== tarea.estado).map((opcion) => (
+                                  <option key={opcion.estado} value={opcion.estado}>{opcion.titulo}</option>
+                                ))}
+                              </select>
+                            )}
+                            <button
+                              type="button"
+                              aria-label={`Ver tarea: ${tarea.titulo}`}
+                              aria-haspopup="dialog"
+                              disabled={!movimientoDisponible || idArrastrando !== null}
+                              onClick={(evento) => {
+                                botonModal.current = evento.currentTarget;
+                                setModal(tarea);
                               }}
-                              className="mt-2 block min-h-9 max-w-full cursor-pointer rounded-full border border-slate-500 bg-slate-100 py-1 pr-2 pl-3 text-xs font-bold text-slate-800 disabled:cursor-default disabled:text-slate-600"
+                              className="min-h-9 border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800 enabled:hover:bg-slate-50 disabled:cursor-default disabled:text-slate-600"
                             >
-                              <option value="" disabled hidden>Mover a</option>
-                              {columnas.filter((opcion) => opcion.estado !== tarea.estado).map((opcion) => (
-                                <option key={opcion.estado} value={opcion.estado}>{opcion.titulo}</option>
-                              ))}
-                            </select>
-                          )}
+                              Ver
+                            </button>
+                          </div>
                         </li>
                       );
                     })}

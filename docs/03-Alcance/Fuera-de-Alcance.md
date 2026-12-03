@@ -11,7 +11,7 @@ Las exclusiones delimitan esta entrega. No representan funcionalidades desarroll
 | Cuentas y colaboración | Registro de usuarios, inicio de sesión, roles, equipos, asignación de tareas a otras personas y colaboración entre usuarios. Durante el desarrollo, solo el autor tiene acceso al sistema. |
 | Edición y retiro de tareas | Cambiar el título después de crear una tarea, eliminarla o archivarla. Los requisitos actuales contemplan su creación y cambio de estado. |
 | Reapertura | Devolver una tarea de **Completadas** a **Pendiente** o **En curso**, deshacer su finalización o cambiar su fecha de finalización. Completar es un cierre definitivo. |
-| Información adicional | Prioridades, etiquetas, fechas límite, subtareas, comentarios y archivos adjuntos. La configuración prevista de S3 no incorpora una función de archivos al MVP. |
+| Información adicional | Prioridades, etiquetas, fechas límite, comentarios y archivos adjuntos. La subtarea se registra con un título y una única casilla de avance. La configuración prevista de S3 no incorpora una función de archivos. |
 | Automatizaciones e integraciones | Recordatorios, notificaciones, tareas recurrentes e integraciones con otros servicios. |
 | Vistas e informes adicionales | Calendario, reportes imprimibles y estadísticas distintas del conteo semanal de tareas completadas. |
 | Sincronización | Compartir o sincronizar tareas entre navegadores, dispositivos o usuarios. La aplicación conserva sus datos en localStorage para el mismo navegador y sitio desde el inicio. |

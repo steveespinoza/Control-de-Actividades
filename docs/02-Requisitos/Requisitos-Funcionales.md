@@ -13,6 +13,7 @@ Estos requisitos se basan en [Problema y objetivo](../00-Inicio/Problema-y-Objet
 - Cada tarea debe aparecer en una sola columna, de acuerdo con su estado actual.
 - Al abrir la aplicación, el usuario debe acceder directamente al tablero, sin pantalla de inicio de sesión ni solicitud de credenciales.
 - El tablero debe mostrar el título de cada tarea para reconocer el pendiente sin abrir otra pantalla.
+- La acción **Ver** debe abrir el título y las subtareas de la tarea. Solo se permite marcar o desmarcar subtareas cuando la tarea está en **En curso**.
 - Si no hay tareas, debe mostrar las tres columnas vacías y permitir crear la primera.
 - Al volver a abrir el tablero, debe mostrar las tareas registradas y sus estados guardados.
 
@@ -23,6 +24,7 @@ Estos requisitos se basan en [Problema y objetivo](../00-Inicio/Problema-y-Objet
 **Criterios de aceptación:**
 
 - La creación debe exigir un título que no esté vacío ni compuesto únicamente por espacios.
+- El modal de creación debe permitir registrar cero, una o varias subtareas de texto. Las subtareas nuevas se guardan sin marcar.
 - Al guardar correctamente, la tarea debe aparecer en **Pendiente**.
 - Si el registro falla, el sistema debe comunicarlo y no mostrar la tarea como guardada.
 - Crear una tarea en **Pendiente** debe seguir siendo posible aunque **En curso** haya alcanzado su límite.
@@ -37,6 +39,7 @@ Estos requisitos se basan en [Problema y objetivo](../00-Inicio/Problema-y-Objet
 - Mover una tarea debe conservar su título y no generar una copia del pendiente.
 - Todo movimiento hacia **En curso** debe cumplir el límite de RF-04.
 - Las tareas en **Completadas** deben permanecer en esa columna. El sistema debe rechazar cualquier intento de devolverlas a **Pendiente** o **En curso** y no ofrecer controles para reabrirlas.
+- La finalización de una tarea debe marcar automáticamente todas sus subtareas y permitir el cierre aunque queden casillas sin marcar.
 - Si el movimiento falla, el sistema debe comunicarlo y conservar o restaurar el estado anterior.
 
 ## RF-04. Limitar las tareas en curso
@@ -59,7 +62,7 @@ Estos requisitos se basan en [Problema y objetivo](../00-Inicio/Problema-y-Objet
 
 - Después de crear una tarea o cambiarla de columna, recargar la página debe conservar la información guardada.
 - Todas las tareas y sus cambios deben guardarse en **localStorage desde el inicio del desarrollo**, independientemente de su estado.
-- La persistencia conserva títulos, estados y fechas de finalización en el mismo navegador y sitio, mientras se mantengan sus datos locales. No se define sincronización entre navegadores o dispositivos.
+- La persistencia conserva títulos, subtareas, estados y fechas de finalización en el mismo navegador y sitio, mientras se mantengan sus datos locales. No se define sincronización entre navegadores o dispositivos.
 - No se implementan respaldos ni restauración. Si se borran los datos del sitio o del navegador, las tareas no pueden recuperarse desde la aplicación.
 - Abrir nuevamente la aplicación debe recuperar el estado guardado del tablero.
 - El sistema no debe informar que una operación se completó correctamente si no pudo guardar el cambio.

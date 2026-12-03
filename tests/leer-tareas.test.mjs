@@ -126,3 +126,28 @@ test("20. El acceso bloqueado a localStorage se comunica como error de acceso", 
   });
   assert.deepEqual(leerTareas(), { estado: "error", motivo: "acceso" });
 });
+
+test("Lee el formato anterior y asigna marcas a las subtareas según el estado guardado de la tarea", () => {
+  const tareas = [
+    tarea(1),
+    { ...tarea(2, "en_curso"), subtareas: ["Preparar agenda"] },
+    { ...tarea(3, "completada"), subtareas: ["Confirmar hora"] },
+  ];
+  assert.deepEqual(prepararLectura(JSON.stringify(tareas))(), {
+    estado: "lista",
+    tareas: [
+      tareas[0],
+      { ...tareas[1], subtareas: [{ titulo: "Preparar agenda", completada: false }] },
+      { ...tareas[2], subtareas: [{ titulo: "Confirmar hora", completada: true }] },
+    ],
+  });
+});
+
+test("Rechaza subtareas con títulos o marcas inválidos", () => {
+  for (const subtareas of ["Preparar agenda", [{ titulo: "Preparar agenda", completada: "true" }], [" "]]) {
+    const contenido = JSON.stringify([{ ...tarea(1), subtareas }]);
+    assert.deepEqual(prepararLectura(contenido)(), { estado: "error", motivo: "datos" });
+  }
+  const cerrada = { ...tarea(1, "completada"), subtareas: [{ titulo: "Preparar agenda", completada: false }] };
+  assert.deepEqual(prepararLectura(JSON.stringify([cerrada]))(), { estado: "error", motivo: "datos" });
+});

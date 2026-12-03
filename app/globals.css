@@ -164,6 +164,10 @@
   transform: none;
 }
 
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
 .erp-page {
   min-height: 100dvh;
   background: var(--background);

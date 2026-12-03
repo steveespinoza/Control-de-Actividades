@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { randomUUID } from "node:crypto";
-import { registrarTarea, CLAVE_TAREAS } from "./soporte/modulos-tareas.mjs";
+import { completarTarea, moverTarea, registrarTarea, CLAVE_TAREAS } from "./soporte/modulos-tareas.mjs";
 import { prepararAlmacenamiento } from "./soporte/almacenamiento-tareas.mjs";
 
 const descriptorWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -57,6 +57,31 @@ test("04. Crear conserva las tareas existentes de los tres estados y sus fechas"
   assert.equal(resultado.estado, "guardada");
   assert.deepEqual(JSON.parse(entorno.contenido).slice(0, 3), anteriores);
   assert.equal(resultado.tareas.length, 4);
+});
+
+test("Guarda subtareas sin marcar, conserva sus datos al mover y las marca al completar", async () => {
+  preparar();
+  const registro = await registrarTarea("Preparar revisión", [" Enviar agenda ", " \t ", "<b>Revisar notas</b>"]);
+  assert.equal(registro.estado, "guardada");
+  const [guardada] = JSON.parse(entorno.contenido);
+  assert.deepEqual(guardada.subtareas, [
+    { titulo: "Enviar agenda", completada: false },
+    { titulo: "<b>Revisar notas</b>", completada: false },
+  ]);
+
+  assert.equal((await moverTarea(guardada.id, "en_curso")).estado, "guardada");
+  assert.deepEqual(JSON.parse(entorno.contenido)[0].subtareas, guardada.subtareas);
+  assert.equal((await completarTarea(guardada.id)).estado, "guardada");
+  const [completada] = JSON.parse(entorno.contenido);
+  assert.equal(completada.estado, "completada");
+  assert.deepEqual(completada.subtareas, guardada.subtareas.map((subtarea) => ({ ...subtarea, completada: true })));
+});
+
+test("Permite guardar cuando se dejan vacíos todos los campos de subtareas", async () => {
+  preparar();
+  const resultado = await registrarTarea("Solo título", ["", " \t "]);
+  assert.equal(resultado.estado, "guardada");
+  assert.equal("subtareas" in JSON.parse(entorno.contenido)[0], false);
 });
 
 test("05. Tener diez tareas en curso permite crear otro pendiente", async () => {
