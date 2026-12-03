@@ -111,13 +111,8 @@ export default function AppShell({
             >
               CA
             </span>
-            <span>
-              <span className="block text-sm font-extrabold leading-tight text-neutral-950">
-                Control de Actividades
-              </span>
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                Tablero personal
-              </span>
+            <span className="text-sm font-extrabold leading-tight text-neutral-950">
+              Control de Actividades
             </span>
           </Link>
 

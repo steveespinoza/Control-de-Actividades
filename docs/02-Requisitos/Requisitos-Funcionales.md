@@ -13,6 +13,7 @@ Estos requisitos se basan en [Problema y objetivo](../00-Inicio/Problema-y-Objet
 - Cada tarea debe aparecer en una sola columna, de acuerdo con su estado actual.
 - Al abrir la aplicación, el usuario debe acceder directamente al tablero, sin pantalla de inicio de sesión ni solicitud de credenciales.
 - El tablero debe mostrar el título de cada tarea para reconocer el pendiente sin abrir otra pantalla.
+- **Buscar Actividad** debe filtrar las tres columnas desde la tercera letra escrita. La comparación debe encontrar coincidencias parciales en el título e ignorar mayúsculas, minúsculas y tildes.
 - La acción **Ver** debe abrir el título y las subtareas de la tarea. Solo se permite marcar o desmarcar subtareas cuando la tarea está en **En curso**.
 - Si no hay tareas, debe mostrar las tres columnas vacías y permitir crear la primera.
 - Al volver a abrir el tablero, debe mostrar las tareas registradas y sus estados guardados.

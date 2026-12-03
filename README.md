@@ -27,6 +27,8 @@ Abre [http://localhost:3000](http://localhost:3000). El tablero funciona sin cre
 
 Pulsa el icono de ojo **Ver tarea** en cualquier tarjeta para consultar su título y sus subtareas. Puedes marcar o desmarcar las casillas de las subtareas cuando la tarea está **En curso**. Si completas la tarea, se marcan automáticamente todas sus subtareas.
 
+Usa **Buscar Actividad** encima de las columnas. Desde la tercera letra, el tablero muestra los títulos que contienen el texto escrito. Por ejemplo, `reu` encuentra **Reunión** y **REUNION**.
+
 En **Pendiente** y **En curso**, el lápiz abre el formulario de edición. Puedes cambiar el título, añadir subtareas o quitar las que ya no necesites. Pulsa **Guardar cambios** para conservar la edición.
 
 En escritorio, arrastra una tarjeta activa a la columna de destino. Con el teclado, enfócala con Tab y pulsa **1** para **Pendiente**, **2** para **En curso** o **3** para **Completadas**. En móvil, abre **Mover a** debajo del título y elige uno de los otros dos estados. Al guardar, la tarea cambia de estado y sigues viendo la columna que tenías abierta. **En curso** admite diez tareas. Si está lleno, devuelve una a **Pendiente** o complétala antes de ingresar otra. Pasar a **Completadas** guarda la fecha UTC y cierra la tarea definitivamente. Repetir la finalización conserva la fecha original.
